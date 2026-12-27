@@ -1,10 +1,14 @@
 # DSH Session Center（会话中心）
 
-DeepSeek Harness（DSH）Web GUI 的会话中心面板插件。
+DeepSeek Harness（DSH）Web GUI 的会话中心视图插件。
 
-左侧工作目录越积越多、会话散落在「视图选项 - 单列表」里不好找？这个插件在侧边栏新增一个「会话中心」面板，把**工作目录 / 最近 / 进行中**三栏并排呈现，每行一个按钮直达目标。
+左侧工作目录越积越多、会话散落在「视图选项 - 单列表」里不好找？这个插件在会话顶部标签栏新增一个「会话中心」视图，把**工作目录 / 最近 / 进行中**三栏并排呈现，每行一个按钮直达目标。
 
-> 版本 1.0.0 · 适用 DSH 0.2.x（web 平台）· 纯视图插件，不改任何官方行为
+> 版本 1.1.0 · 适用 DSH 0.4.x（web 平台）· 纯视图插件，不改任何官方行为
+
+## 界面预览
+
+![会话中心界面预览：工作目录、最近会话与进行中会话三栏并排](assets/screenshot.png)
 
 ## 功能
 
@@ -37,15 +41,17 @@ DeepSeek Harness（DSH）Web GUI 的会话中心面板插件。
 
 ## 使用
 
-1. 点击侧边栏的会话中心图标（面板顺序排在 Plugins / Schedule / task-board 之后）
-2. 三栏并排：工作目录 | 最近 | 进行中
-3. 所有操作都是行尾按钮：
-   - 工作目录行 →「+ 新会话」
-   - 最近 / 进行中行 →「打开会话」
+1. 打开任意会话，点击顶部标签栏的「会话中心」（位于「对话 / 轨迹 / 上下文」之后）
+2. 三栏并排：工作目录 | 最近 | 进行中；「进行中」没有会话时显示「没有进行中的会话」
+3. 工作目录列：
+   - 点击目录名打开该工作区
+   - 点击行尾「+ 新会话」，在该目录下开启新会话并跳转
+4. 最近 / 进行中列：点击行尾「打开会话」直接切换；当前会话带「当前」徽标并高亮，点击它的「打开会话」会返回「对话」标签页
+5. 「会话中心」打开时底部输入框隐藏，切回「对话」后恢复
 
 ## 工作原理（给插件开发者）
 
-- **注册方式**：client 模块经 `window.__ModuleLoader__.load` 加载，向 `sidebar.panellist` 注册面板入口（order 30），向 layout 的 `main` 槽注册 keyed 页面（key `session-hub`），与官方 Plugins / Schedule 页面同一条通道
+- **注册方式**：client 模块经 `window.__ModuleLoader__.load` 加载，向 conversation 包的 `conversation.view` 槽注册视图入口（id `session-hub`，order 900），与官方的轨迹 / 上下文等视图并列
 - **数据源**：客户端响应式 catalog —— `sessions.list` 与 `workspaces.list` 两个 `ObservableSnapshot`，无轮询、无 Host RPC
 - **动作**：优先走官方导航面 `ctx.uiWorkspace.openSession / startSession / openWorkspace`，异常时降级为 `sessions.retain / sessions.create`
 - **Host 半**：空 `apply()`（纯视图插件，Host 无逻辑）
@@ -55,7 +61,7 @@ DeepSeek Harness（DSH）Web GUI 的会话中心面板插件。
 ## 目录结构
 
 ```
-session-hub/
+dsh-session-center/
 ├── package.json        # bundle 清单（exports / dsh.client 注入声明）
 ├── cordis.patch.yml    # bundle 注册补丁
 ├── index.js            # Host 半（空实现）
@@ -64,6 +70,8 @@ session-hub/
 │   ├── en.json
 │   └── zh.json         # 显示元数据（Plugin Manager 里展示的名称/描述）
 ├── icon.svg            # 面板图标
+├── assets/
+│   └── screenshot.png  # README 界面预览截图
 ├── marketplace/        # 插件市场收录提交包（条目 yml + 提交步骤）
 └── README.md
 ```

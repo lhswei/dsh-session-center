@@ -1,6 +1,6 @@
 {
   "name": "@local/session-hub",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "会话中心：按工作目录快速开新会话，集中展示进行中与最近的会话。Session hub conversation view for DSH.",

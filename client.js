@@ -71,7 +71,7 @@ window.__ModuleLoader__.load({
     // ---------------------------------------------------------------- styles
 
     const CSS = [
-      '.shub-panel{flex:1 1 auto;height:100%;min-height:0;overflow:hidden;box-sizing:border-box;padding:10px 16px 14px;color:var(--dsw-alias-label-primary,inherit);font-size:13px;line-height:1.45;display:flex;flex-direction:column;}',
+      '.shub-panel{z-index:1;flex:1 1 0;min-height:0;margin-block:1px calc(-1 * var(--dsh-composer-height,152px));overflow:hidden;box-sizing:border-box;padding:10px 16px 14px;color:var(--dsw-alias-label-primary,inherit);font-size:13px;line-height:1.45;display:flex;flex-direction:column;}',
       '.shub-inner{flex:1 1 auto;min-height:0;display:flex;gap:18px;align-items:stretch;width:100%;max-width:1100px;margin:0 auto;}',
       '.shub-section{flex:1 1 0;min-width:0;display:flex;flex-direction:column;min-height:0;}',
       '.shub-section-title{flex:none;display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--dsw-alias-label-secondary,var(--dsw-alias-label-primary,inherit));opacity:.85;}',
@@ -100,10 +100,9 @@ window.__ModuleLoader__.load({
       '.shub-new-btn{flex:none;padding:2px 10px;border:1px solid var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.3));border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;}',
       '.shub-new-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));}',
       '.shub-loading{padding:8px 10px;color:var(--dsw-alias-label-secondary,var(--dsw-alias-label-primary,inherit));opacity:.7;font-size:12px;}',
-      // While the hub view is active, drop the composer seat entirely — the
-      // same outcome as the shipped 轨迹 / 上下文 views (they opt into the
-      // composer-overlay layout via data-conversation-composer-overlay; we
-      // additionally remove the seat so nothing floats over the lists).
+      // While the hub view is active, drop the composer seat entirely so the
+      // input never floats over the lists. The panel's negative bottom margin
+      // follows DSH's composer-height contract (0px once the seat is hidden).
       '[data-conversation-scroll]:has([data-dsh-session-hub-view]) [data-composer-seat]{display:none!important;}',
     ].join('\n')
 
@@ -350,7 +349,7 @@ window.__ModuleLoader__.load({
 
     /** The Conversation target View (rendered one at a time by the header tabs). */
     function HubPanel(props) {
-      const { sessions, workspaces, t, actions, openView } = props
+      const { sessions, workspaces, t, actions } = props
       const sessionSnap = useSnapshot(sessions.list)
       const wsSnap = useSnapshot(workspaces.list)
 
@@ -420,35 +419,36 @@ window.__ModuleLoader__.load({
         (!sessionSnap || sessionSnap.phase === 'pending') ||
         (!wsSnap || wsSnap.state === 'loading')
 
-      // openView is the owner prop the conversation package hands to every
-      // view (the same call the header tabs make: activate the view and set
-      // the session's view store). For the session already open in the main
-      // view, re-opening is a no-op — the correct action is to hand control
-      // back to the chat view. Without openView (older hosts), fall back to
-      // plain openSession.
+      // The current session is already open, so re-opening it is a no-op.
+      // Hand control back to Chat through its pinned header tab: DSH's
+      // openView now requires a conversation Focus and Chat accepts none, so
+      // the old openView('chat') call is no longer valid.
       const rowActions = React.useMemo(() => {
-        if (typeof openView !== 'function') return actions
+        if (typeof actions.openSession !== 'function') return actions
         return Object.assign({}, actions, {
           openSession(sessionId) {
             if (sessionId === currentId) {
-              openView('chat')
-              return undefined
+              const chatTab = document.querySelector(
+                '[data-conversation-tabs] button[role="tab"]',
+              )
+              if (chatTab instanceof HTMLElement) {
+                chatTab.click()
+                return undefined
+              }
             }
             return actions.openSession(sessionId)
           },
         })
-      }, [actions, openView, currentId])
+      }, [actions, currentId])
 
       return React.createElement(
         'div',
-        // data-conversation-composer-overlay mirrors TrajectoryView /
-        // StatsView: tells the conversation layout this view owns the full
-        // height (viewArea becomes flex:1 1 0 with the composer overlaid),
-        // and the CSS above removes the seat while this view is mounted.
+        // The full-height layout follows DSH's View contract: the panel
+        // declares its own flex sizing and composer-height inset instead of
+        // using the removed data-conversation-composer-overlay marker.
         {
           className: 'shub-panel',
           'data-dsh-session-hub-view': '',
-          'data-conversation-composer-overlay': '',
         },
         React.createElement(
           'style',
